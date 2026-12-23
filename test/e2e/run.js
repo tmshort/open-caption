@@ -853,6 +853,8 @@ async function main() {
       await arch.keyboard.press('Escape'); await arch.setViewport({ width: 1300, height: 950 }); await sleep(300);
       check('the More menu of a show at the end of a short scrolling list opens whole and on top, not clipped by the list', !!mm && mm.inside && mm.top, mm);
       await arch.click('.card.show button.more'); await sleep(150);
+      // open the first show's menu and click elsewhere: puppeteer's scroll into view must not be what closes it
+      await arch.click('.card.show .name'); await sleep(150);
     }
     check('a click elsewhere closes the menu', await arch.evaluate(() => document.querySelector('.card.show .menu').hidden));
     check('the menu lists Rename, Duplicate, Export, Archive and Delete, Delete last and in red', await arch.evaluate(() => { const c = document.querySelector('.card.show'), it = [...c.querySelectorAll('.menu .item')].map((e) => e.textContent.trim()), d = c.querySelector('.menu .item.danger'); return it.length === 5 && /^Rename/.test(it[0]) && /^Delete/.test(it[4]) && !!d && getComputedStyle(d).color !== getComputedStyle(document.body).color; }));
