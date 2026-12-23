@@ -724,10 +724,11 @@ async function main() {
     // topic being read to a window of its own (the full help page, not the embedded one) and closes the panel
     const hp0 = await guard.evaluate(() => ({ w: Math.round(document.getElementById('help').getBoundingClientRect().width), order: [...document.querySelectorAll('#help .bar button')].map((x) => x.id).join(',') }));
     check('Setup\'s help panel is 25% wider (600 px, not 480) and has Tour this step and Pop out before Close', hp0.w === 600 && hp0.order === 'helptour,helppop,helpclose', hp0);
-    const popup = new Promise((res) => b.once('targetcreated', (t) => res(t)));
+    // puppeteer 26 reports a `tab` target (no address yet) before the `page` inside it, so wait for the help page itself
+    const popup = b.waitForTarget((t) => t.type() === 'page' && /\/help\?/.test(t.url()), { timeout: 5000 }).catch(() => null);
     await guard.click('#helppop');
-    const tgt = await Promise.race([popup, sleep(5000).then(() => null)]);
-    let popUrl = ''; for (let i = 0; i < 12 && tgt; i++) { popUrl = tgt.url(); if (/\/help\?/.test(popUrl)) break; await sleep(250); }
+    const tgt = await popup;
+    const popUrl = tgt ? tgt.url() : '';
     check('Pop out opens the help in a window of its own (not the embedded one) and closes the panel', !!tgt && /\/help\?/.test(popUrl) && !/embed=/.test(popUrl) && await guard.evaluate(() => document.getElementById('help').hidden), popUrl);
     if (tgt) { const pg = await tgt.page().catch(() => null); if (pg) await pg.close(); }
     await step(guard, 'Shows'); await sleep(700);
