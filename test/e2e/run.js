@@ -116,7 +116,9 @@ async function main() {
     await admin.evaluate(() => { document.getElementById('pw').value = ''; });
     await admin.type('#pw', ADMIN); await admin.keyboard.press('Enter');
     await admin.waitForSelector('#steps button');
-    await admin.waitForFunction(() => [...document.querySelectorAll('button')].some((x) => x.textContent.includes('sample')), { timeout: 20000 });
+    // wait for the whole Shows panel (heading and Import button too): it can be redrawn between the sample button and the heading
+    await admin.waitForFunction(() => [...document.querySelectorAll('button')].some((x) => x.textContent.includes('sample')) && !!document.querySelector('#panel h2') &&
+      [...document.querySelectorAll('#panel button')].some((x) => x.textContent === 'Import a show…'), { timeout: 20000 });
     check('with no shows the page says Add a show and offers Import as a button like the others', await admin.evaluate(() => {
       const h = document.querySelector('#panel h2'), b = [...document.querySelectorAll('#panel button')].find((x) => x.textContent === 'Import a show…'), f = document.querySelector('#panel input[type=file]'), c = [...document.querySelectorAll('#panel button')].find((x) => x.textContent.includes('sample'));
       return h.textContent === 'Add a show' && !!b && !!f && f.hidden && b.getBoundingClientRect().height === c.getBoundingClientRect().height;
