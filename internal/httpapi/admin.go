@@ -1542,20 +1542,20 @@ func (s *Server) changePasswords(w http.ResponseWriter, r *http.Request) {
 	}
 	s.pwMu.Lock()
 	defer s.pwMu.Unlock()
-	// A new password is stored in the form of the one it replaces: a password kept as a digest stays a digest.
+	// A new password is stored as a SHA-256 digest.
 	newAdmin, newOp, newViewer := req.Admin, req.Operator, req.Viewer
 	effAdmin, effOp, effViewer := s.cfg.AdminPassword, s.cfg.OperatorPassword, s.cfg.ViewerPassword
 	var storedAdmin, storedOp, storedViewer string
 	if newAdmin != "" {
-		storedAdmin = config.StoredLike(effAdmin, newAdmin)
+		storedAdmin = config.HashPassword(newAdmin)
 		effAdmin = storedAdmin
 	}
 	if newOp != "" {
-		storedOp = config.StoredLike(effOp, newOp)
+		storedOp = config.HashPassword(newOp)
 		effOp = storedOp
 	}
 	if newViewer != "" {
-		storedViewer = config.StoredLike(effViewer, newViewer)
+		storedViewer = config.HashPassword(newViewer)
 		effViewer = storedViewer
 	} else if req.RemoveViewer {
 		effViewer = ""

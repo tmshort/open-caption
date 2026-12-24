@@ -65,7 +65,7 @@ func tokenKey(token string) string {
 
 // auth keeps sessions and login rate limits in memory.
 type auth struct {
-	adminPW, operatorPW, viewerPW string // the passwords as stored in config.yaml: plain text or a digest (config.CheckPassword); viewerPW "" = no viewer sign-in
+	adminPW, operatorPW, viewerPW string // the passwords as stored in config.yaml: digests (config.CheckPassword); viewerPW "" = no viewer sign-in
 
 	path string // where sessions are saved ("" = memory only)
 	fp   string

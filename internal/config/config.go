@@ -335,19 +335,6 @@ func (c Config) Save() error {
 // MinPasswordLength is the shortest password the Setup page accepts.
 const MinPasswordLength = 6
 
-// SetPasswords changes the passwords in the config file at path, leaving every other setting as it is
-// on disk (so command-line overrides are never written into the file). Empty arguments are left alone.
-func SetPasswords(path, admin, operator string) error {
-	kv := map[string]any{}
-	if admin != "" {
-		kv["admin_password"] = admin
-	}
-	if operator != "" {
-		kv["operator_password"] = operator
-	}
-	return SetValues(path, kv)
-}
-
 // SetValues changes individual settings in the config file, keyed by dotted name ("log.level"). The file is
 // edited in place: comments, key order and every other setting stay exactly as the person left them, and
 // a key that is missing is added. The file must be valid before and after.
@@ -473,14 +460,6 @@ func (c Config) Warnings() []string {
 			if SamePassword(c.ViewerPassword, v) {
 				w = append(w, fmt.Sprintf("viewer_password is the same as %s: that password signs in as %s, not as a viewer", k, strings.TrimSuffix(k, "_password")))
 			}
-		}
-	}
-	for k, v := range map[string]string{"admin_password": c.AdminPassword, "operator_password": c.OperatorPassword, "viewer_password": c.ViewerPassword} {
-		if pw, plain := PlainPassword(v); plain && pw != "" && len(pw) < MinPasswordLength {
-			w = append(w, fmt.Sprintf("%s is shorter than %d characters", k, MinPasswordLength))
-		}
-		if strings.HasPrefix(v, "sha1:") && IsHashed(v) {
-			w = append(w, fmt.Sprintf("%s is a sha1 digest, which is weak: use sha256 (open-caption --hash-password)", k))
 		}
 	}
 	if len(c.Access.AdminAllow) == 0 {

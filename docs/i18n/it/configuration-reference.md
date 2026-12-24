@@ -36,13 +36,12 @@ Un'opzione, o la sua variabile d'ambiente, ha la precedenza sul file per quell'e
 
 ## Password
 
-`admin_password`, `operator_password` e `viewer_password` sono conservate come **hash** (un'impronta a senso unico, così una copia di `config.yaml` non rivela la password): il primo avvio scrive hash, e così fa la configurazione quando vi si imposta una password. Il testo in chiaro viene ancora letto (un file scritto a mano continua a funzionare) e puoi scrivere tu stesso un hash al suo posto:
+`admin_password`, `operator_password` e `viewer_password` sono conservate come **hash** (un'impronta a senso unico, così una copia di `config.yaml` non rivela la password): il primo avvio scrive hash, e così fa la configurazione quando vi si imposta una password. Se la scrivi a mano, scrivi un hash:
 
 | Scritto come | Significa |
 |---|---|
-| `hunter22` | la password stessa (senza prefisso) |
-| `plain:hunter22` | la password stessa, scritta con un prefisso; usalo per una password che inizia con `sha256:`, `sha512:`, `sha1:` o `plain:` |
-| `sha256:5b11…77d6` | l'hash SHA-256 della password, 64 cifre esadecimali (vanno bene anche `sha512:` e `sha1:`, ma `sha1:` è debole e il programma avvisa) |
+| `sha256:5b11…77d6` | l'hash SHA-256 della password, 64 cifre esadecimali |
+| `sha512:…` | l'hash SHA-512 della password, 128 cifre esadecimali |
 
 Crea l'hash con il programma, leggendo la password dallo standard input perché non finisca nella cronologia della shell:
 
@@ -51,7 +50,7 @@ $ printf '%s' 'the password' | open-caption --hash-password
 sha256:5b11618c2e44027877d0cd0921ed166b9f176f50587fc91e7534dd2946db77d6
 ```
 
-(`printf '%s' 'the password' | shasum -a 256` dà le stesse cifre su macOS e Linux; aggiungi `sha256:` davanti.) Per accedere si digita sempre la password stessa. Da un hash non si può ricavare la password: **Impostazioni → Password** nella configurazione non può quindi mostrare una password, solo sostituirla, e il programma non può stamparla di nuovo: conservala in un posto sicuro. Una password cambiata nella configurazione viene conservata come hash `sha256:` (solo un valore scritto con il prefisso `plain:` resta in chiaro); il programma non converte mai una password che non hai cambiato. Un valore che inizia con `sha256:`, `sha512:` o `sha1:` ma non è un hash della lunghezza giusta ferma il programma all'avvio, indicando l'impostazione.
+(`printf '%s' 'the password' | shasum -a 256` dà le stesse cifre su macOS e Linux; aggiungi `sha256:` davanti.) Per accedere si digita sempre la password stessa. Da un hash non si può ricavare la password: **Impostazioni → Password** nella configurazione non può quindi mostrare una password, solo sostituirla, e il programma non può stamparla di nuovo: conservala in un posto sicuro. Una password cambiata nella configurazione viene conservata come hash `sha256:`; il programma non converte mai una password che non hai cambiato. **Una password scritta in chiaro, con il prefisso `plain:` o come hash `sha1:` (le versioni fino alla 0.8 le leggevano) non è più accettata:** il programma si ferma all'avvio, indicando l'impostazione; sostituiscila con un hash fatto come sopra. Lo stesso vale per un valore che inizia con `sha256:` o `sha512:` ma non è un hash della lunghezza giusta.
 
 ## Controllare un file dello spettacolo
 
@@ -86,9 +85,9 @@ I valori predefiniti sono quelli che ottieni senza la chiave. La nota *Configura
 | Chiave | Predefinito | Significato |
 |---|---|---|
 | `config_version` | `1` | Scritta dal programma. Un numero maggiore di quello che il programma conosce significa che il file viene da una versione più recente |
-| `admin_password` | generata | La password della configurazione (`/admin`). Un hash come `sha256:…` (vedi «Password» più avanti; il testo in chiaro viene ancora letto). Non può essere vuota (6 o più caratteri se cambiata nella configurazione). *Configurazione: Impostazioni → Password* |
+| `admin_password` | generata | La password della configurazione (`/admin`). Un hash come `sha256:…` (vedi «Password» più avanti). Non può essere vuota (6 o più caratteri se cambiata nella configurazione). *Configurazione: Impostazioni → Password* |
 | `operator_password` | generata | La password della pagina dell'operatore (`/operator`); anche quella dell'amministratore vale lì. Un hash, come `admin_password`; la configurazione non può mostrarlo. Non può essere vuota. *Configurazione: Impostazioni → Password* |
-| `viewer_password` | *(nessuna)* | Una terza password facoltativa che permette a un secondo dispositivo (il tablet di un direttore di scena) di **guardare** lo spettacolo: apre `/follow`, accede con questa password e vede le righe, le note e la posizione, ma non può inviare nulla né prendere il controllo. Anche le password di operatore e di amministratore aprono `/follow`. Vuota = nessun accesso riservato agli spettatori. In chiaro o un hash, diversa dalle altre due. *Configurazione: Impostazioni → Password* |
+| `viewer_password` | *(nessuna)* | Una terza password facoltativa che permette a un secondo dispositivo (il tablet di un direttore di scena) di **guardare** lo spettacolo: apre `/follow`, accede con questa password e vede le righe, le note e la posizione, ma non può inviare nulla né prendere il controllo. Anche le password di operatore e di amministratore aprono `/follow`. Vuota = nessun accesso riservato agli spettatori. Un hash, diversa dalle altre due. *Configurazione: Impostazioni → Password* |
 | `data_dir` | vuoto | La cartella dati. Vuoto significa la cartella predefinita qui sopra. Non può essere un file |
 
 ### `http`
@@ -190,8 +189,8 @@ Dalla priorità più bassa alla più alta: il valore incorporato nel programma �
 
 ```yaml
 config_version: 1
-admin_password: "set-a-long-one"
-operator_password: "another-one"
+admin_password: sha256:e87425b5d965eaee7f6b4d5a3ce3bab439c115a864a6660ce6c12c7cdb8e603c
+operator_password: sha256:b20ec6b0ae704514832391112e5946b0723a485be5c68ed8416dac8120337979
 http:
   addr: ":80"
   fallback_addr: ":8080"

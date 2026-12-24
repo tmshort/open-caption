@@ -125,7 +125,7 @@ func TestCookielessLocalCallsAlwaysWorkAndDoNotPileUpSessions(t *testing.T) {
 // With the built-in defaults, Setup opens only on the computer that runs the program (access.admin_allow: [localhost]).
 func TestSetupIsLocalOnlyByDefault(t *testing.T) {
 	cfg := config.Default()
-	cfg.AdminPassword, cfg.OperatorPassword = "adminpw", "operatorpw"
+	cfg.AdminPassword, cfg.OperatorPassword = config.HashPassword("adminpw"), config.HashPassword("operatorpw")
 	s := New(cfg, "test")
 	t.Cleanup(s.Close)
 	if w := probe(s, "/api/admin/ping", "192.168.1.20:5000", "192.168.1.5", nil); w.Code != 403 {

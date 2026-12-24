@@ -11,6 +11,7 @@
 const puppeteer = require('puppeteer-core');
 const { spawn, spawnSync } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
+const sha = (pw) => 'sha256:' + require('crypto').createHash('sha256').update(pw).digest('hex'); // config.yaml keeps passwords as digests only
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const BIN = process.env.OC_BIN || path.join(__dirname, '..', '..', 'bin', 'open-caption' + (process.platform === 'win32' ? '.exe' : ''));
@@ -33,7 +34,7 @@ const made = [];
 async function start(certFiles) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oc-https-'));
   const http = await free(), https = await free();
-  let yaml = `admin_password: ${PW}\noperator_password: ${PW}2\nsetup:\n  tour_done: yes\nmdns:\n  enabled: false\naccess:\n  local_auto_login: false\n` +
+  let yaml = `admin_password: ${sha(PW)}\noperator_password: ${sha(PW + '2')}\nsetup:\n  tour_done: yes\nmdns:\n  enabled: false\naccess:\n  local_auto_login: false\n` +
     `http:\n  addr: "127.0.0.1:${http}"\nhttps:\n  enabled: true\n  addr: "127.0.0.1:${https}"\n`;
   if (certFiles) yaml += `  cert_file: "${certFiles[0].replace(/\\/g, '/')}"\n  key_file: "${certFiles[1].replace(/\\/g, '/')}"\n`;
   fs.writeFileSync(path.join(dir, 'config.yaml'), yaml);

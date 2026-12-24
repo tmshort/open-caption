@@ -23,7 +23,7 @@ import (
 func viewerServer(t *testing.T, mutate func(*config.Config)) (*Server, *httptest.Server) {
 	t.Helper()
 	cfg := testConfig()
-	cfg.ViewerPassword = "viewerpw"
+	cfg.ViewerPassword = config.HashPassword("viewerpw")
 	if mutate != nil {
 		mutate(&cfg)
 	}
@@ -164,7 +164,7 @@ func TestViewerSessionsAndTheFingerprint(t *testing.T) {
 func TestSetupManagesTheViewerPassword(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := dir + "/config.yaml"
-	os.WriteFile(cfgPath, []byte("admin_password: adminpw\noperator_password: operatorpw\n"), 0o600)
+	os.WriteFile(cfgPath, []byte("admin_password: sha256:5fcf82bc15aef42cd3ec93e6d4b51c04df110cf77ee715f62f3f172ff8ed9de9\noperator_password: sha256:b6a883e422525afb6f7ff7bbc458b61ebe7c72ca6c00535026dfd3db771ce3a3\n"), 0o600)
 	s, ts := viewerServer(t, func(c *config.Config) { c.ViewerPassword = ""; c.DataDir, c.Path = dir, cfgPath })
 	admin := newClient(t, ts.URL)
 	admin.login("admin", "adminpw")
@@ -185,7 +185,7 @@ func TestSetupManagesTheViewerPassword(t *testing.T) {
 	if code, r := admin.do("PUT", "/api/admin/settings/passwords", map[string]any{"viewer": "tablet-pw"}); code != 200 || r["changed"].(map[string]any)["viewer"] != true {
 		t.Fatalf("set viewer: %d %v", code, r)
 	}
-	if b, _ := os.ReadFile(cfgPath); !strings.Contains(string(b), "viewer_password: "+config.HashPassword("tablet-pw")) || !strings.Contains(string(b), "admin_password: adminpw") {
+	if b, _ := os.ReadFile(cfgPath); !strings.Contains(string(b), "viewer_password: "+config.HashPassword("tablet-pw")) || !strings.Contains(string(b), "admin_password: sha256:5fcf82bc15aef42cd3ec93e6d4b51c04df110cf77ee715f62f3f172ff8ed9de9") {
 		t.Errorf("config.yaml:\n%s", b)
 	}
 	if _, st := admin.do("GET", "/api/admin/settings", nil); st["viewerPasswordSet"] != true || strings.Contains(toJSON(st), "tablet-pw") {

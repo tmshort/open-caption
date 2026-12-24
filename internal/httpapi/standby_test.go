@@ -25,7 +25,7 @@ func standbyServer(t *testing.T) (*Server, *httptest.Server, *client) {
 	cfg := testConfig()
 	cfg.DataDir = t.TempDir()
 	cfg.Path = filepath.Join(cfg.DataDir, "config.yaml")
-	os.WriteFile(cfg.Path, []byte("admin_password: adminpw\noperator_password: operatorpw\n"), 0o600)
+	os.WriteFile(cfg.Path, []byte("admin_password: sha256:5fcf82bc15aef42cd3ec93e6d4b51c04df110cf77ee715f62f3f172ff8ed9de9\noperator_password: sha256:b6a883e422525afb6f7ff7bbc458b61ebe7c72ca6c00535026dfd3db771ce3a3\n"), 0o600)
 	s := New(cfg, "test")
 	s.EnableStandby()
 	t.Cleanup(s.Close)

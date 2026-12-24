@@ -36,13 +36,12 @@ Uma opção, ou a sua variável de ambiente, tem prioridade sobre o arquivo naqu
 
 ## Senhas
 
-`admin_password`, `operator_password` e `viewer_password` são guardadas como **hash** (uma impressão digital de mão única, de modo que uma cópia de `config.yaml` não revele a senha): a primeira execução escreve hashes, e a configuração também quando se define uma senha nela. O texto simples ainda é lido (um arquivo escrito à mão continua funcionando) e você mesmo pode escrever um hash no lugar dela:
+`admin_password`, `operator_password` e `viewer_password` são guardadas como **hash** (uma impressão digital de mão única, de modo que uma cópia de `config.yaml` não revele a senha): a primeira execução escreve hashes, e a configuração também quando se define uma senha nela. Se você mesmo escrever uma, escreva um hash:
 
 | Escrito como | Significa |
 |---|---|
-| `hunter22` | a própria senha (sem prefixo) |
-| `plain:hunter22` | a própria senha, escrita com prefixo; use-o para uma senha que começa com `sha256:`, `sha512:`, `sha1:` ou `plain:` |
-| `sha256:5b11…77d6` | o hash SHA-256 da senha, 64 dígitos hexadecimais (`sha512:` e `sha1:` também servem, mas `sha1:` é fraco e o programa avisa) |
+| `sha256:5b11…77d6` | o hash SHA-256 da senha, 64 dígitos hexadecimais |
+| `sha512:…` | o hash SHA-512 da senha, 128 dígitos hexadecimais |
 
 Gere o hash com o programa, lendo a senha da entrada padrão para que ela não fique no histórico do seu shell:
 
@@ -51,7 +50,7 @@ $ printf '%s' 'the password' | open-caption --hash-password
 sha256:5b11618c2e44027877d0cd0921ed166b9f176f50587fc91e7534dd2946db77d6
 ```
 
-(`printf '%s' 'the password' | shasum -a 256` dá os mesmos dígitos no macOS e no Linux; acrescente `sha256:` na frente.) Para entrar, continua-se a digitar a própria senha. De um hash não se volta à senha: por isso **Configurações → Senhas** na configuração não pode mostrar uma senha, só substituí-la, e o programa também não pode imprimi-la de novo: guarde-a em lugar seguro. Uma senha mudada na configuração é guardada como hash `sha256:` (só um valor escrito com o prefixo `plain:` continua texto simples); o programa nunca converte uma senha que você não mudou. Um valor que começa com `sha256:`, `sha512:` ou `sha1:` mas não é um hash do tamanho certo interrompe o programa ao iniciar, citando a configuração.
+(`printf '%s' 'the password' | shasum -a 256` dá os mesmos dígitos no macOS e no Linux; acrescente `sha256:` na frente.) Para entrar, continua-se a digitar a própria senha. De um hash não se volta à senha: por isso **Configurações → Senhas** na configuração não pode mostrar uma senha, só substituí-la, e o programa também não pode imprimi-la de novo: guarde-a em lugar seguro. Uma senha mudada na configuração é guardada como hash `sha256:`; o programa nunca converte uma senha que você não mudou. **Uma senha escrita como texto simples, com o prefixo `plain:` ou como hash `sha1:` (as versões até a 0.8 as liam) não é mais aceita:** o programa para ao iniciar, citando a configuração; substitua-a por um hash feito como acima. O mesmo vale para um valor que começa com `sha256:` ou `sha512:` mas não é um hash do tamanho certo.
 
 ## Conferir um arquivo do espetáculo
 
@@ -86,9 +85,9 @@ Os valores padrão são os que você obtém sem a chave. «Configuração» diz 
 | Chave | Padrão | Significado |
 |---|---|---|
 | `config_version` | `1` | Escrita pelo programa. Um número maior do que o programa conhece significa que o arquivo veio de uma versão mais nova |
-| `admin_password` | gerada | A senha da configuração (`/admin`). Um hash como `sha256:…` (veja «Senhas» mais abaixo; o texto simples ainda é lido). Não pode ficar vazia (6 ou mais caracteres ao mudar na configuração). *Configuração: Configurações → Senhas* |
+| `admin_password` | gerada | A senha da configuração (`/admin`). Um hash como `sha256:…` (veja «Senhas» mais abaixo). Não pode ficar vazia (6 ou mais caracteres ao mudar na configuração). *Configuração: Configurações → Senhas* |
 | `operator_password` | gerada | A senha da página do operador (`/operator`); a do administrador também vale ali. Um hash, como `admin_password`; a configuração não pode mostrá-lo. Não pode ficar vazia. *Configuração: Configurações → Senhas* |
-| `viewer_password` | *(nenhuma)* | Uma terceira senha opcional que permite a um segundo dispositivo (o tablet de um contrarregra) **acompanhar** o espetáculo: abre `/follow`, entra com esta senha e vê as linhas, as notas e a posição, mas não pode enviar nada nem assumir o controle. As senhas de operador e de administrador também abrem `/follow`. Vazia = sem acesso só de espectador. Texto simples ou um hash, diferente das outras duas. *Configuração: Configurações → Senhas* |
+| `viewer_password` | *(nenhuma)* | Uma terceira senha opcional que permite a um segundo dispositivo (o tablet de um contrarregra) **acompanhar** o espetáculo: abre `/follow`, entra com esta senha e vê as linhas, as notas e a posição, mas não pode enviar nada nem assumir o controle. As senhas de operador e de administrador também abrem `/follow`. Vazia = sem acesso só de espectador. Um hash, diferente das outras duas. *Configuração: Configurações → Senhas* |
 | `data_dir` | vazio | A pasta de dados. Vazio significa a pasta padrão acima. Não pode ser um arquivo |
 
 ### `http`
@@ -190,8 +189,8 @@ Do mais fraco ao mais forte: o valor embutido do programa → `config.yaml` (`de
 
 ```yaml
 config_version: 1
-admin_password: "set-a-long-one"
-operator_password: "another-one"
+admin_password: sha256:e87425b5d965eaee7f6b4d5a3ce3bab439c115a864a6660ce6c12c7cdb8e603c
+operator_password: sha256:b20ec6b0ae704514832391112e5946b0723a485be5c68ed8416dac8120337979
 http:
   addr: ":80"
   fallback_addr: ":8080"

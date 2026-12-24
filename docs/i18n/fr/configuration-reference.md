@@ -36,13 +36,12 @@ Une option, ou sa variable d'environnement, l'emporte sur le fichier pour cette 
 
 ## Mots de passe
 
-`admin_password`, `operator_password` et `viewer_password` sont conservés sous forme d'**empreinte** (un hachage à sens unique, de sorte qu'une copie de `config.yaml` ne révèle pas le mot de passe) : le premier démarrage écrit des empreintes, et la configuration aussi quand on y définit un mot de passe. Le clair est encore lu (un fichier écrit à la main continue de fonctionner) et vous pouvez écrire vous-même une empreinte à sa place :
+`admin_password`, `operator_password` et `viewer_password` sont conservés sous forme d'**empreinte** (un hachage à sens unique, de sorte qu'une copie de `config.yaml` ne révèle pas le mot de passe) : le premier démarrage écrit des empreintes, et la configuration aussi quand on y définit un mot de passe. Si vous en écrivez une vous-même, écrivez une empreinte :
 
 | Écrit comme | Signifie |
 |---|---|
-| `hunter22` | le mot de passe lui-même (sans préfixe) |
-| `plain:hunter22` | le mot de passe lui-même, écrit avec un préfixe ; à utiliser pour un mot de passe qui commence par `sha256:`, `sha512:`, `sha1:` ou `plain:` |
-| `sha256:5b11…77d6` | l'empreinte SHA-256 du mot de passe, 64 chiffres hexadécimaux (`sha512:` et `sha1:` fonctionnent aussi, mais `sha1:` est faible et le programme avertit) |
+| `sha256:5b11…77d6` | l'empreinte SHA-256 du mot de passe, 64 chiffres hexadécimaux |
+| `sha512:…` | l'empreinte SHA-512 du mot de passe, 128 chiffres hexadécimaux |
 
 Fabriquez l'empreinte avec le programme, en lisant le mot de passe sur l'entrée standard pour qu'il reste hors de l'historique de votre shell :
 
@@ -51,7 +50,7 @@ $ printf '%s' 'the password' | open-caption --hash-password
 sha256:5b11618c2e44027877d0cd0921ed166b9f176f50587fc91e7534dd2946db77d6
 ```
 
-(`printf '%s' 'the password' | shasum -a 256` donne les mêmes chiffres sous macOS et Linux ; ajoutez `sha256:` devant.) Pour se connecter, on tape toujours le mot de passe lui-même. Une empreinte ne peut pas redevenir le mot de passe : **Réglages → Mots de passe** dans la configuration ne peut donc pas afficher un mot de passe, seulement le remplacer, et le programme ne peut pas le réafficher : gardez-le en lieu sûr. Un mot de passe changé dans la configuration est conservé sous forme d'empreinte `sha256:` (seule une valeur écrite avec le préfixe `plain:` reste en clair) ; le programme ne convertit jamais un mot de passe que vous n'avez pas changé. Une valeur qui commence par `sha256:`, `sha512:` ou `sha1:` sans être une empreinte de la bonne longueur arrête le programme au démarrage, en nommant le réglage.
+(`printf '%s' 'the password' | shasum -a 256` donne les mêmes chiffres sous macOS et Linux ; ajoutez `sha256:` devant.) Pour se connecter, on tape toujours le mot de passe lui-même. Une empreinte ne peut pas redevenir le mot de passe : **Réglages → Mots de passe** dans la configuration ne peut donc pas afficher un mot de passe, seulement le remplacer, et le programme ne peut pas le réafficher : gardez-le en lieu sûr. Un mot de passe changé dans la configuration est conservé sous forme d'empreinte `sha256:` ; le programme ne convertit jamais un mot de passe que vous n'avez pas changé. **Un mot de passe écrit en clair, avec le préfixe `plain:` ou sous forme d'empreinte `sha1:` (les versions jusqu'à la 0.8 les lisaient) n'est plus accepté :** le programme s'arrête au démarrage en nommant le réglage ; remplacez-le par une empreinte faite comme ci-dessus. Il en va de même d'une valeur qui commence par `sha256:` ou `sha512:` sans être une empreinte de la bonne longueur.
 
 ## Vérifier un fichier de spectacle
 
@@ -86,9 +85,9 @@ Les valeurs par défaut sont celles que vous obtenez sans la clé. « Configurat
 | Clé | Par défaut | Signification |
 |---|---|---|
 | `config_version` | `1` | Écrit par le programme. Un numéro plus grand que celui que connaît le programme signifie que le fichier vient d'une version plus récente |
-| `admin_password` | générée | Le mot de passe de la configuration (`/admin`). Une empreinte telle que `sha256:…` (voir « Mots de passe » plus bas ; le clair est encore lu). Ne doit pas être vide (6 caractères ou plus quand on le change dans la configuration). *Configuration : Réglages → Mots de passe* |
+| `admin_password` | générée | Le mot de passe de la configuration (`/admin`). Une empreinte telle que `sha256:…` (voir « Mots de passe » plus bas). Ne doit pas être vide (6 caractères ou plus quand on le change dans la configuration). *Configuration : Réglages → Mots de passe* |
 | `operator_password` | générée | Le mot de passe de la page de l'opérateur (`/operator`) ; celui de l'administrateur y fonctionne aussi. Une empreinte, comme `admin_password` ; la configuration ne peut pas l'afficher. Ne doit pas être vide. *Configuration : Réglages → Mots de passe* |
-| `viewer_password` | *(aucun)* | Un troisième mot de passe facultatif qui permet à un deuxième appareil (la tablette d'un régisseur) de **regarder** le spectacle : il ouvre `/follow`, se connecte avec ce mot de passe et voit les lignes, les notes et la position, mais ne peut rien envoyer ni prendre le contrôle. Les mots de passe opérateur et administrateur ouvrent aussi `/follow`. Vide = pas de connexion réservée aux spectateurs. En clair ou une empreinte, différent des deux autres. *Configuration : Réglages → Mots de passe* |
+| `viewer_password` | *(aucun)* | Un troisième mot de passe facultatif qui permet à un deuxième appareil (la tablette d'un régisseur) de **regarder** le spectacle : il ouvre `/follow`, se connecte avec ce mot de passe et voit les lignes, les notes et la position, mais ne peut rien envoyer ni prendre le contrôle. Les mots de passe opérateur et administrateur ouvrent aussi `/follow`. Vide = pas de connexion réservée aux spectateurs. Une empreinte, différent des deux autres. *Configuration : Réglages → Mots de passe* |
 | `data_dir` | vide | Le dossier de données. Vide signifie le dossier par défaut ci-dessus. Ne doit pas être un fichier |
 
 ### `http`
@@ -190,8 +189,8 @@ Du plus faible au plus fort : la valeur intégrée du programme → `config.yaml
 
 ```yaml
 config_version: 1
-admin_password: "set-a-long-one"
-operator_password: "another-one"
+admin_password: sha256:e87425b5d965eaee7f6b4d5a3ce3bab439c115a864a6660ce6c12c7cdb8e603c
+operator_password: sha256:b20ec6b0ae704514832391112e5946b0723a485be5c68ed8416dac8120337979
 http:
   addr: ":80"
   fallback_addr: ":8080"

@@ -21,7 +21,7 @@ func defaultsBody() map[string]any {
 // The venue defaults are saved in config.yaml with the comments kept, and the running program keeps its own until it restarts.
 func TestVenueDefaultsAreSavedForTheNextStart(t *testing.T) {
 	cfgPath := filepath.Join(t.TempDir(), "config.yaml")
-	if err := os.WriteFile(cfgPath, []byte("# kept\nadmin_password: adminpw\noperator_password: operatorpw\n"), 0o600); err != nil {
+	if err := os.WriteFile(cfgPath, []byte("# kept\nadmin_password: sha256:5fcf82bc15aef42cd3ec93e6d4b51c04df110cf77ee715f62f3f172ff8ed9de9\noperator_password: sha256:b6a883e422525afb6f7ff7bbc458b61ebe7c72ca6c00535026dfd3db771ce3a3\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	s, _, c := serverWith(t, func(cfg *config.Config) { cfg.Path = cfgPath })
@@ -54,7 +54,7 @@ func TestVenueDefaultsAreSavedForTheNextStart(t *testing.T) {
 
 func TestVenueDefaultsRefuseWhatIsNotValidAndSaveNothing(t *testing.T) {
 	cfgPath := filepath.Join(t.TempDir(), "config.yaml")
-	orig := "admin_password: adminpw\noperator_password: operatorpw\n"
+	orig := "admin_password: sha256:5fcf82bc15aef42cd3ec93e6d4b51c04df110cf77ee715f62f3f172ff8ed9de9\noperator_password: sha256:b6a883e422525afb6f7ff7bbc458b61ebe7c72ca6c00535026dfd3db771ce3a3\n"
 	if err := os.WriteFile(cfgPath, []byte(orig), 0o600); err != nil {
 		t.Fatal(err)
 	}

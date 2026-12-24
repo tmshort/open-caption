@@ -226,11 +226,8 @@ func (s *Server) troubleshoot(w http.ResponseWriter, r *http.Request) {
 	}
 
 	// 6d. the passwords: only what is worth a person's attention (never a value)
-	switch {
-	case config.SamePassword(acc.AdminPassword, acc.OperatorPassword):
+	if config.SamePassword(acc.AdminPassword, acc.OperatorPassword) {
 		add("passwords", "warn", "state", "same")
-	case !config.IsHashed(acc.AdminPassword) || !config.IsHashed(acc.OperatorPassword):
-		add("passwords", "info", "state", "plain")
 	}
 
 	// 7. who is connected

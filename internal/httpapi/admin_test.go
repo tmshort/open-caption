@@ -591,7 +591,7 @@ func TestTwoPeopleEditingTheSameScript(t *testing.T) {
 func TestChangePasswordsFromSetup(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := dir + "/config.yaml"
-	os.WriteFile(cfgPath, []byte("admin_password: adminpw\noperator_password: operatorpw\nhttp:\n  addr: \":9999\"\n"), 0o600)
+	os.WriteFile(cfgPath, []byte("admin_password: sha256:5fcf82bc15aef42cd3ec93e6d4b51c04df110cf77ee715f62f3f172ff8ed9de9\noperator_password: sha256:b6a883e422525afb6f7ff7bbc458b61ebe7c72ca6c00535026dfd3db771ce3a3\nhttp:\n  addr: \":9999\"\n"), 0o600)
 	cfg := testConfig()
 	cfg.DataDir, cfg.Path = dir, cfgPath
 	s := New(cfg, "t")
@@ -818,7 +818,7 @@ func TestConcurrentRehearsalStartsDoNotLeakRuntimes(t *testing.T) {
 func TestPasswordsKeptAsDigests(t *testing.T) {
 	dir := t.TempDir()
 	cfgPath := dir + "/config.yaml"
-	os.WriteFile(cfgPath, []byte("admin_password: adminpw\noperator_password: "+config.HashPassword("operatorpw")+"\n"), 0o600)
+	os.WriteFile(cfgPath, []byte("admin_password: sha256:5fcf82bc15aef42cd3ec93e6d4b51c04df110cf77ee715f62f3f172ff8ed9de9\noperator_password: "+config.HashPassword("operatorpw")+"\n"), 0o600)
 	cfg := testConfig()
 	cfg.DataDir, cfg.Path = dir, cfgPath
 	cfg.OperatorPassword = config.HashPassword("operatorpw")

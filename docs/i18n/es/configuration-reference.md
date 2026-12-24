@@ -36,13 +36,12 @@ Una opción, o su variable de entorno, prevalece sobre el archivo en esa ejecuci
 
 ## Contraseñas
 
-`admin_password`, `operator_password` y `viewer_password` se guardan como **resumen** (un hash de un solo sentido, de modo que una copia de `config.yaml` no revele la contraseña): la primera ejecución escribe resúmenes, y la configuración también cuando se pone una contraseña allí. El texto sin cifrar aún se lee (un archivo escrito a mano sigue funcionando) y puede escribir usted mismo un resumen en su lugar:
+`admin_password`, `operator_password` y `viewer_password` se guardan como **resumen** (un hash de un solo sentido, de modo que una copia de `config.yaml` no revele la contraseña): la primera ejecución escribe resúmenes, y la configuración también cuando se pone una contraseña allí. Si la escribe usted mismo, escriba un resumen:
 
 | Escrito como | Significa |
 |---|---|
-| `hunter22` | la contraseña misma (sin prefijo) |
-| `plain:hunter22` | la contraseña misma, escrita con prefijo; úselo para una contraseña que empiece por `sha256:`, `sha512:`, `sha1:` o `plain:` |
-| `sha256:5b11…77d6` | el resumen SHA-256 de la contraseña, 64 dígitos hexadecimales (`sha512:` y `sha1:` también sirven, pero `sha1:` es débil y el programa avisa) |
+| `sha256:5b11…77d6` | el resumen SHA-256 de la contraseña, 64 dígitos hexadecimales |
+| `sha512:…` | el resumen SHA-512 de la contraseña, 128 dígitos hexadecimales |
 
 Cree el resumen con el programa, leyendo la contraseña de la entrada estándar para que no quede en el historial de su intérprete de comandos:
 
@@ -51,7 +50,7 @@ $ printf '%s' 'the password' | open-caption --hash-password
 sha256:5b11618c2e44027877d0cd0921ed166b9f176f50587fc91e7534dd2946db77d6
 ```
 
-(`printf '%s' 'the password' | shasum -a 256` da los mismos dígitos en macOS y Linux; añada `sha256:` delante.) Para entrar se sigue escribiendo la contraseña misma. Un resumen no se puede convertir de nuevo en la contraseña, así que **Ajustes → Contraseñas** en la configuración no puede mostrar una contraseña, solo sustituirla, y el programa tampoco puede volver a imprimirla: guárdela en un lugar seguro. Una contraseña cambiada en la configuración se guarda como resumen `sha256:` (solo un valor escrito con el prefijo `plain:` sigue siendo texto sin cifrar); el programa nunca convierte una contraseña que usted no cambió. Un valor que empieza por `sha256:`, `sha512:` o `sha1:` pero no es un resumen de la longitud correcta detiene el programa al arrancar, nombrando el ajuste.
+(`printf '%s' 'the password' | shasum -a 256` da los mismos dígitos en macOS y Linux; añada `sha256:` delante.) Para entrar se sigue escribiendo la contraseña misma. Un resumen no se puede convertir de nuevo en la contraseña, así que **Ajustes → Contraseñas** en la configuración no puede mostrar una contraseña, solo sustituirla, y el programa tampoco puede volver a imprimirla: guárdela en un lugar seguro. Una contraseña cambiada en la configuración se guarda como resumen `sha256:`; el programa nunca convierte una contraseña que usted no cambió. **Una contraseña escrita como texto sin cifrar, con el prefijo `plain:` o como resumen `sha1:` (las versiones hasta la 0.8 las leían) ya no se acepta:** el programa se detiene al arrancar, nombrando el ajuste; sustitúyala por un resumen hecho como se explica arriba. Lo mismo ocurre con un valor que empieza por `sha256:` o `sha512:` pero no es un resumen de la longitud correcta.
 
 ## Comprobar un archivo del espectáculo
 
@@ -86,9 +85,9 @@ Los valores por defecto son los que obtiene sin la clave. «Configuración» ind
 | Clave | Por defecto | Significado |
 |---|---|---|
 | `config_version` | `1` | Lo escribe el programa. Un número mayor que el que conoce el programa significa que el archivo viene de una versión más nueva |
-| `admin_password` | generada | La contraseña de la configuración (`/admin`). Un resumen como `sha256:…` (véase «Contraseñas» más abajo; el texto sin cifrar aún se lee). No puede estar vacía (6 o más caracteres al cambiarla en la configuración). *Configuración: Ajustes → Contraseñas* |
+| `admin_password` | generada | La contraseña de la configuración (`/admin`). Un resumen como `sha256:…` (véase «Contraseñas» más abajo). No puede estar vacía (6 o más caracteres al cambiarla en la configuración). *Configuración: Ajustes → Contraseñas* |
 | `operator_password` | generada | La contraseña de la página del operador (`/operator`); la del administrador también sirve ahí. Un resumen, como `admin_password`; la configuración no puede mostrarlo. No puede estar vacía. *Configuración: Ajustes → Contraseñas* |
-| `viewer_password` | *(ninguna)* | Una tercera contraseña opcional que permite a un segundo dispositivo (la tableta de un regidor) **mirar** el espectáculo: abre `/follow`, entra con esta contraseña y ve las líneas, las notas y la posición, pero no puede enviar nada ni tomar el control. Las contraseñas de operador y de administrador también abren `/follow`. Vacía = sin acceso solo de espectador. Texto sin cifrar o un resumen, distinta de las otras dos. *Configuración: Ajustes → Contraseñas* |
+| `viewer_password` | *(ninguna)* | Una tercera contraseña opcional que permite a un segundo dispositivo (la tableta de un regidor) **mirar** el espectáculo: abre `/follow`, entra con esta contraseña y ve las líneas, las notas y la posición, pero no puede enviar nada ni tomar el control. Las contraseñas de operador y de administrador también abren `/follow`. Vacía = sin acceso solo de espectador. Un resumen, distinta de las otras dos. *Configuración: Ajustes → Contraseñas* |
 | `data_dir` | vacío | La carpeta de datos. Vacío significa la carpeta por defecto de arriba. No puede ser un archivo |
 
 ### `http`
@@ -190,8 +189,8 @@ De menor a mayor prioridad: el valor integrado del programa → `config.yaml` (`
 
 ```yaml
 config_version: 1
-admin_password: "set-a-long-one"
-operator_password: "another-one"
+admin_password: sha256:e87425b5d965eaee7f6b4d5a3ce3bab439c115a864a6660ce6c12c7cdb8e603c
+operator_password: sha256:b20ec6b0ae704514832391112e5946b0723a485be5c68ed8416dac8120337979
 http:
   addr: ":80"
   fallback_addr: ":8080"

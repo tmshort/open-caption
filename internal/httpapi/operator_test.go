@@ -23,7 +23,7 @@ import (
 
 func testConfig() config.Config {
 	c := config.Default()
-	c.AdminPassword, c.OperatorPassword = "adminpw", "operatorpw"
+	c.AdminPassword, c.OperatorPassword = config.HashPassword("adminpw"), config.HashPassword("operatorpw")
 	c.Access.AdminAllow = nil       // the default is [localhost]; most tests use other client addresses (TestSetupIsLocalOnlyByDefault)
 	c.Access.LocalAutoLogin = false // the tests use a browser-like client on 127.0.0.1; automatic sign-in has its own tests
 	return c
@@ -443,7 +443,7 @@ func TestSessionsSurviveARestartButNotAPasswordChange(t *testing.T) {
 	c4.login("operator", "operatorpw")
 	ts4.Close()
 	s4.Close()
-	cfg.OperatorPassword = "newpassword"
+	cfg.OperatorPassword = config.HashPassword("newpassword")
 	s5 := New(cfg, "t")
 	defer s5.Close()
 	ts5 := httptest.NewServer(s5.Handler())

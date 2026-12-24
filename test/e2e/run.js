@@ -12,6 +12,7 @@
 const puppeteer = require('puppeteer-core');
 const { spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
+const sha = (pw) => 'sha256:' + require('crypto').createHash('sha256').update(pw).digest('hex'); // config.yaml keeps passwords as digests only
 
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const BIN = process.env.OC_BIN || path.join(__dirname, '..', '..', 'bin', 'open-caption' + (process.platform === 'win32' ? '.exe' : ''));
@@ -72,7 +73,7 @@ const stopServer = () => new Promise((r) => { if (!server || server.exitCode !==
 async function main() {
   if (!fs.existsSync(BIN)) throw new Error('build the program first: make build (looked for ' + BIN + ')');
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'oc-e2e-'));
-  fs.writeFileSync(path.join(dataDir, 'config.yaml'), `admin_password: ${ADMIN}\noperator_password: ${OPERATOR}\nmdns:\n  enabled: false\naccess:\n  local_auto_login: false\n`);
+  fs.writeFileSync(path.join(dataDir, 'config.yaml'), `admin_password: ${sha(ADMIN)}\noperator_password: ${sha(OPERATOR)}\nmdns:\n  enabled: false\naccess:\n  local_auto_login: false\n`);
   port = await freePort(); B = 'http://localhost:' + port;
   await startServer();
 
@@ -666,7 +667,6 @@ async function main() {
       [...document.querySelectorAll('dialog[open] button')].find((x) => x.textContent === 'Copy summary').click(); await new Promise((r) => setTimeout(r, 600));
       return !!got && /^Open Caption /.test(got) && /\[OK\]/.test(got) && !got.includes('"password"'); }) && !(await guard.evaluate((pw) => document.getElementById('toast').textContent.includes(pw), ADMIN)));
     check('Troubleshoot says the data folder can be written to', await guard.evaluate(() => [...document.querySelectorAll('dialog[open] ul.checks li')].some((x) => /The data folder can be written to/.test(x.textContent) && x.className === 'check-ok')));
-    check('Troubleshoot notes a password kept as plain text (the tests\' config has them), without showing it', await guard.evaluate((pw) => { const li = [...document.querySelectorAll('dialog[open] ul.checks li')].find((x) => /kept in config.yaml as plain text/.test(x.textContent)); return !!li && !li.textContent.includes(pw); }, ADMIN));
     check('Troubleshoot says when Setup can be opened only on this computer (the default), with a button to Settings', await guard.evaluate(() => { const li = [...document.querySelectorAll('dialog[open] ul.checks li')].find((x) => /Setup can be opened only on this computer/.test(x.textContent)); return !!li && !!li.querySelector('button') && li.className === 'check-info'; }));
     check('Troubleshoot says whether the loaded show is in standby or on air, and what the audience sees', await guard.evaluate(() => /The show “.*” is (on air: the audience is seeing the captions now|in standby: the audience sees the standby screen)/.test(document.querySelector('dialog[open] ul.checks').textContent)));
     await guard.evaluate(() => [...document.querySelectorAll('dialog[open] button')].find((x) => x.textContent === 'Test connection').click());
@@ -1169,7 +1169,7 @@ async function main() {
     // ------------------------------------------------------------------ this computer
     section('This computer: no password for Setup and the operator page');
     await stopServer(); await sleep(400);
-    fs.writeFileSync(path.join(dataDir, 'config.yaml'), `admin_password: ${ADMIN}\noperator_password: ${OPERATOR}\nsetup:\n  tour_done: yes\nmdns:\n  enabled: false\naccess:\n  admin_allow: []\n  local_auto_login: true\n`);
+    fs.writeFileSync(path.join(dataDir, 'config.yaml'), `admin_password: ${sha(ADMIN)}\noperator_password: ${sha(OPERATOR)}\nsetup:\n  tour_done: yes\nmdns:\n  enabled: false\naccess:\n  admin_allow: []\n  local_auto_login: true\n`);
     await startServer(); await sleep(T(1500));
     const ctx = await b.createBrowserContext();
     const lp = await ctx.newPage(); lp.setDefaultTimeout(T(8000)); lp.on('dialog', (d) => d.accept());
@@ -1204,8 +1204,7 @@ async function main() {
     // A password kept in config.yaml as a digest: it signs in, and Setup offers no way to show it
     section('Passwords kept as digests');
     await stopServer(); await sleep(400);
-    const digest = 'sha256:' + require('crypto').createHash('sha256').update(OPERATOR).digest('hex');
-    fs.writeFileSync(path.join(dataDir, 'config.yaml'), `admin_password: ${ADMIN}\noperator_password: ${digest}\nviewer_password: ${VIEWER}\nsetup:\n  tour_done: yes\nmdns:\n  enabled: false\naccess:\n  admin_allow: []\n  local_auto_login: false\n`);
+    fs.writeFileSync(path.join(dataDir, 'config.yaml'), `admin_password: ${sha(ADMIN)}\noperator_password: ${sha(OPERATOR)}\nviewer_password: ${sha(VIEWER)}\nsetup:\n  tour_done: yes\nmdns:\n  enabled: false\naccess:\n  admin_allow: []\n  local_auto_login: false\n`);
     await startServer(); await sleep(T(1500));
     {
       const ctx3 = await b.createBrowserContext(); const hp = await ctx3.newPage(); hp.setDefaultTimeout(T(8000));

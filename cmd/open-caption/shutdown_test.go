@@ -34,7 +34,7 @@ func TestInterruptShutsDownCleanly(t *testing.T) {
 	}
 	data := filepath.Join(dir, "data")
 	os.MkdirAll(data, 0o755)
-	os.WriteFile(filepath.Join(data, "config.yaml"), []byte("admin_password: adminpw1\noperator_password: operatorpw1\nmdns:\n  enabled: false\n"), 0o600)
+	os.WriteFile(filepath.Join(data, "config.yaml"), []byte("admin_password: sha256:f5a5095ece6001fafc11318721dcd4a152045f9e3f8962784cf1bfd9e7c0c7e0\noperator_password: sha256:df87dd7487c2a8bde0d2a4b507416fb2f43db29ca3b7aca038895a8bde779bb9\nmdns:\n  enabled: false\n"), 0o600)
 	l, _ := net.Listen("tcp", "127.0.0.1:0")
 	addr := l.Addr().String()
 	l.Close()

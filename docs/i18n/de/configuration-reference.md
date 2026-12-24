@@ -36,13 +36,12 @@ Eine Option oder ihre Umgebungsvariable hat für diesen Lauf Vorrang vor der Dat
 
 ## Passwörter
 
-`admin_password`, `operator_password` und `viewer_password` werden als **Hash** gespeichert (eine Einwegprüfsumme, sodass eine Kopie von `config.yaml` das Passwort nicht verrät): Der erste Start schreibt Hashes, und die Einrichtung ebenso, wenn dort ein Passwort festgelegt wird. Klartext wird weiterhin gelesen (eine von Hand geschriebene Datei funktioniert weiter), und Sie können selbst einen Hash statt des Passworts hineinschreiben:
+`admin_password`, `operator_password` und `viewer_password` werden als **Hash** gespeichert (eine Einwegprüfsumme, sodass eine Kopie von `config.yaml` das Passwort nicht verrät): Der erste Start schreibt Hashes, und die Einrichtung ebenso, wenn dort ein Passwort festgelegt wird. Schreiben Sie selbst eines hinein, schreiben Sie einen Hash:
 
 | Geschrieben als | Bedeutet |
 |---|---|
-| `hunter22` | das Passwort selbst (ohne Präfix) |
-| `plain:hunter22` | das Passwort selbst, mit Präfix geschrieben; für ein Passwort, das mit `sha256:`, `sha512:`, `sha1:` oder `plain:` beginnt |
-| `sha256:5b11…77d6` | der SHA-256-Hash des Passworts, 64 Hexziffern (`sha512:` und `sha1:` gehen auch, aber `sha1:` ist schwach und das Programm warnt) |
+| `sha256:5b11…77d6` | der SHA-256-Hash des Passworts, 64 Hexziffern |
+| `sha512:…` | der SHA-512-Hash des Passworts, 128 Hexziffern |
 
 Erzeugen Sie den Hash mit dem Programm; das Passwort wird von der Standardeingabe gelesen, damit es nicht im Verlauf Ihrer Shell landet:
 
@@ -51,7 +50,7 @@ $ printf '%s' 'the password' | open-caption --hash-password
 sha256:5b11618c2e44027877d0cd0921ed166b9f176f50587fc91e7534dd2946db77d6
 ```
 
-(`printf '%s' 'the password' | shasum -a 256` liefert unter macOS und Linux dieselben Ziffern; setzen Sie `sha256:` davor.) Zum Anmelden tippt man weiterhin das Passwort selbst. Aus einem Hash lässt sich das Passwort nicht zurückgewinnen: **Einstellungen → Passwörter** in der Einrichtung kann daher kein Passwort anzeigen, nur ersetzen, und das Programm kann es auch nicht erneut ausgeben: bewahren Sie es sicher auf. Ein in der Einrichtung geändertes Passwort wird als `sha256:`-Hash gespeichert (nur ein mit dem Präfix `plain:` geschriebener Wert bleibt Klartext); ein Passwort, das Sie nicht geändert haben, wandelt das Programm nie um. Ein Wert, der mit `sha256:`, `sha512:` oder `sha1:` beginnt, aber kein Hash der richtigen Länge ist, stoppt das Programm beim Start und nennt die Einstellung.
+(`printf '%s' 'the password' | shasum -a 256` liefert unter macOS und Linux dieselben Ziffern; setzen Sie `sha256:` davor.) Zum Anmelden tippt man weiterhin das Passwort selbst. Aus einem Hash lässt sich das Passwort nicht zurückgewinnen: **Einstellungen → Passwörter** in der Einrichtung kann daher kein Passwort anzeigen, nur ersetzen, und das Programm kann es auch nicht erneut ausgeben: bewahren Sie es sicher auf. Ein in der Einrichtung geändertes Passwort wird als `sha256:`-Hash gespeichert; ein Passwort, das Sie nicht geändert haben, wandelt das Programm nie um. **Ein als Klartext, mit dem Präfix `plain:` oder als `sha1:`-Hash geschriebenes Passwort (bis Version 0.8 wurden sie gelesen) wird nicht mehr akzeptiert:** Das Programm stoppt beim Start und nennt die Einstellung; ersetzen Sie es durch einen wie oben erzeugten Hash. Ebenso ein Wert, der mit `sha256:` oder `sha512:` beginnt, aber kein Hash der richtigen Länge ist.
 
 ## Eine Show-Datei prüfen
 
@@ -86,9 +85,9 @@ Standardwerte sind das, was Sie ohne den Schlüssel erhalten. „Einrichtung“ 
 | Schlüssel | Standard | Bedeutung |
 |---|---|---|
 | `config_version` | `1` | Vom Programm geschrieben. Eine höhere Nummer, als das Programm kennt, bedeutet, dass die Datei von einer neueren Version stammt |
-| `admin_password` | erzeugt | Das Passwort für die Einrichtung (`/admin`). Ein Hash wie `sha256:…` (siehe „Passwörter“ unten; Klartext wird weiterhin gelesen). Darf nicht leer sein (mindestens 6 Zeichen, wenn es in der Einrichtung geändert wird). *Einrichtung: Einstellungen → Passwörter* |
+| `admin_password` | erzeugt | Das Passwort für die Einrichtung (`/admin`). Ein Hash wie `sha256:…` (siehe „Passwörter“ unten). Darf nicht leer sein (mindestens 6 Zeichen, wenn es in der Einrichtung geändert wird). *Einrichtung: Einstellungen → Passwörter* |
 | `operator_password` | erzeugt | Das Passwort für die Bedienerseite (`/operator`); das Administratorpasswort funktioniert dort auch. Ein Hash wie bei `admin_password`; die Einrichtung kann ihn nicht anzeigen. Darf nicht leer sein. *Einrichtung: Einstellungen → Passwörter* |
-| `viewer_password` | *(keines)* | Ein optionales drittes Passwort, mit dem ein zweites Gerät (das Tablet der Inspizienz) die Show **ansehen** kann: Es öffnet `/follow`, meldet sich mit diesem Passwort an und sieht die Zeilen, die Notizen und die Position, kann aber nichts senden und die Steuerung nicht übernehmen. Das Operator- und das Administrator-Passwort öffnen `/follow` ebenfalls. Leer = keine reine Zuschauer-Anmeldung. Klartext oder ein Hash, verschieden von den beiden anderen. *Einrichtung: Einstellungen → Passwörter* |
+| `viewer_password` | *(keines)* | Ein optionales drittes Passwort, mit dem ein zweites Gerät (das Tablet der Inspizienz) die Show **ansehen** kann: Es öffnet `/follow`, meldet sich mit diesem Passwort an und sieht die Zeilen, die Notizen und die Position, kann aber nichts senden und die Steuerung nicht übernehmen. Das Operator- und das Administrator-Passwort öffnen `/follow` ebenfalls. Leer = keine reine Zuschauer-Anmeldung. Ein Hash, verschieden von den beiden anderen. *Einrichtung: Einstellungen → Passwörter* |
 | `data_dir` | leer | Der Datenordner. Leer bedeutet den oben genannten Standardordner. Darf keine Datei sein |
 
 ### `http`
@@ -190,8 +189,8 @@ Von schwächer zu stärker: der eingebaute Wert des Programms → `config.yaml` 
 
 ```yaml
 config_version: 1
-admin_password: "set-a-long-one"
-operator_password: "another-one"
+admin_password: sha256:e87425b5d965eaee7f6b4d5a3ce3bab439c115a864a6660ce6c12c7cdb8e603c
+operator_password: sha256:b20ec6b0ae704514832391112e5946b0723a485be5c68ed8416dac8120337979
 http:
   addr: ":80"
   fallback_addr: ":8080"

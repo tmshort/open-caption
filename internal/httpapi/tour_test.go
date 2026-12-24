@@ -15,7 +15,7 @@ import (
 // The tour of Setup is offered until it has been finished or skipped; the flag is kept in config.yaml.
 func TestTourFlagIsReportedAndSaved(t *testing.T) {
 	cfgPath := filepath.Join(t.TempDir(), "config.yaml")
-	if err := os.WriteFile(cfgPath, []byte("# kept\nadmin_password: adminpw\noperator_password: operatorpw\n"), 0o600); err != nil {
+	if err := os.WriteFile(cfgPath, []byte("# kept\nadmin_password: sha256:5fcf82bc15aef42cd3ec93e6d4b51c04df110cf77ee715f62f3f172ff8ed9de9\noperator_password: sha256:b6a883e422525afb6f7ff7bbc458b61ebe7c72ca6c00535026dfd3db771ce3a3\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	_, _, c := serverWith(t, func(cfg *config.Config) { cfg.Path = cfgPath })

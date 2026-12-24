@@ -195,7 +195,7 @@ func mustList(t *testing.T, e []string) config.AllowList {
 	return l
 }
 
-// Troubleshoot warns when the Setup and operator passwords are the same, and notes a password kept as plain text.
+// Troubleshoot warns when the Setup and operator passwords are the same.
 func TestTroubleshootNotesWeakPasswordSetups(t *testing.T) {
 	s, _, c := standbyServer(t)
 	state := func() string {
@@ -215,13 +215,9 @@ func TestTroubleshootNotesWeakPasswordSetups(t *testing.T) {
 	if got := state(); got != "" {
 		t.Errorf("two digests that differ need no remark: %q", got)
 	}
-	set(config.HashPassword("same"), "same")
+	set(config.HashPassword("same"), config.HashPassword("same"))
 	if got := state(); got != "warn:same" {
 		t.Errorf("the same password for both: %q", got)
-	}
-	set(config.HashPassword("one"), "plain-two")
-	if got := state(); got != "info:plain" {
-		t.Errorf("a plain-text password: %q", got)
 	}
 }
 

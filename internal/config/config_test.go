@@ -22,7 +22,7 @@ func TestGenerateThenReload(t *testing.T) {
 		t.Fatalf("%v generated=%v", err, c.Generated)
 	}
 	// the file holds digests; the random passwords are shown once, from FirstRun
-	if len(c.FirstRun.Admin) != 12 || c.FirstRun.Admin == c.FirstRun.Operator || !IsHashed(c.AdminPassword) || !IsHashed(c.OperatorPassword) {
+	if len(c.FirstRun.Admin) != 12 || c.FirstRun.Admin == c.FirstRun.Operator || PasswordProblem(c.AdminPassword) != "" || PasswordProblem(c.OperatorPassword) != "" {
 		t.Errorf("passwords: %q %q (%+v)", c.AdminPassword, c.OperatorPassword, c.FirstRun)
 	}
 	if !CheckPassword(c.AdminPassword, c.FirstRun.Admin) || !CheckPassword(c.OperatorPassword, c.FirstRun.Operator) {
@@ -47,7 +47,7 @@ func TestGenerateThenReload(t *testing.T) {
 
 func TestPartialFileKeepsDefaults(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "c.yaml")
-	os.WriteFile(p, []byte("admin_password: a\noperator_password: b\nhttp:\n  addr: \":9000\"\n"), 0o600)
+	os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\nhttp:\n  addr: \":9000\"\n"), 0o600)
 	c, err := Load(p)
 	if err != nil {
 		t.Fatal(err)
@@ -59,11 +59,11 @@ func TestPartialFileKeepsDefaults(t *testing.T) {
 
 func TestValidation(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "c.yaml")
-	os.WriteFile(p, []byte("admin_password: a\n"), 0o600)
+	os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\n"), 0o600)
 	if _, err := Load(p); err == nil {
 		t.Error("expected error for missing operator password")
 	}
-	os.WriteFile(p, []byte("admin_password: a\noperator_password: b\nhttps:\n  enabled: true\n  cert_file: x.pem\n"), 0o600)
+	os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\nhttps:\n  enabled: true\n  cert_file: x.pem\n"), 0o600)
 	if _, err := Load(p); err == nil {
 		t.Error("expected error for cert without key")
 	}
@@ -118,12 +118,12 @@ func TestAllowLists(t *testing.T) {
 
 func TestBadAccessSettingStopsStartupWithAClearMessage(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "c.yaml")
-	os.WriteFile(p, []byte("admin_password: a\noperator_password: b\naccess:\n  admin_allow: [\"everyone\"]\n"), 0o600)
+	os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\naccess:\n  admin_allow: [\"everyone\"]\n"), 0o600)
 	_, err := Load(p)
 	if err == nil || !strings.Contains(err.Error(), "access.admin_allow") || !strings.Contains(err.Error(), `"everyone"`) {
 		t.Errorf("%v", err)
 	}
-	os.WriteFile(p, []byte("admin_password: a\noperator_password: b\naccess:\n  admin_allow: [localhost]\n  operator_allow: [private, 192.168.1.0/24]\n"), 0o600)
+	os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\naccess:\n  admin_allow: [localhost]\n  operator_allow: [private, 192.168.1.0/24]\n"), 0o600)
 	c, err := Load(p)
 	if err != nil || len(c.Access.AdminAllow) != 1 || len(c.Access.OperatorAllow) != 2 {
 		t.Errorf("%v %+v", err, c.Access)
@@ -132,7 +132,7 @@ func TestBadAccessSettingStopsStartupWithAClearMessage(t *testing.T) {
 
 func TestLookDefaultsAreValidatedAndNormalised(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "c.yaml")
-	os.WriteFile(p, []byte("admin_password: a\noperator_password: b\ndefaults:\n  look:\n    background: \"#001\"\n    font: Dyslexia Friendly\n    text_size_percent: 130\n    speaker_names: colour\n"), 0o600)
+	os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\ndefaults:\n  look:\n    background: \"#001\"\n    font: Dyslexia Friendly\n    text_size_percent: 130\n    speaker_names: colour\n"), 0o600)
 	c, err := Load(p)
 	if err != nil {
 		t.Fatal(err)
@@ -148,13 +148,13 @@ func TestLookDefaultsAreValidatedAndNormalised(t *testing.T) {
 		"defaults:\n  loop_item_seconds: -1\n":           "defaults.loop_item_seconds",
 		"audience:\n  scrollback_lines: 3\n":             "audience.scrollback_lines",
 	} {
-		os.WriteFile(p, []byte("admin_password: a\noperator_password: b\n"+yaml), 0o600)
+		os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\n"+yaml), 0o600)
 		if _, err := Load(p); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: %v", yaml, err)
 		}
 	}
 	// A config file that says nothing about the look uses the built-in defaults.
-	os.WriteFile(p, []byte("admin_password: a\noperator_password: b\n"), 0o600)
+	os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\n"), 0o600)
 	c, _ = Load(p)
 	if c.Defaults.Look.Background != "#000000" || c.Defaults.Look.TextSizePercent != 100 || c.Defaults.Look.Font != "system" {
 		t.Errorf("%+v", c.Defaults.Look)
@@ -164,7 +164,7 @@ func TestLookDefaultsAreValidatedAndNormalised(t *testing.T) {
 func load(t *testing.T, yamlText string) (Config, error) {
 	t.Helper()
 	p := filepath.Join(t.TempDir(), "c.yaml")
-	if err := os.WriteFile(p, []byte("admin_password: adminpw\noperator_password: operatorpw\n"+yamlText), 0o600); err != nil {
+	if err := os.WriteFile(p, []byte("admin_password: sha256:5fcf82bc15aef42cd3ec93e6d4b51c04df110cf77ee715f62f3f172ff8ed9de9\noperator_password: sha256:b6a883e422525afb6f7ff7bbc458b61ebe7c72ca6c00535026dfd3db771ce3a3\n"+yamlText), 0o600); err != nil {
 		t.Fatal(err)
 	}
 	return Load(p)
@@ -250,8 +250,8 @@ func TestValidFilesAndWarnings(t *testing.T) {
 		t.Errorf("an empty admin_allow should warn: %s", w)
 	}
 	c, _ = load(t, "access:\n  admin_allow: [localhost]\n")
-	c.OperatorPassword, c.AdminPassword = "abc", "abc"
-	if w := strings.Join(c.Warnings(), "|"); !strings.Contains(w, "are the same") || !strings.Contains(w, "shorter than 6") {
+	c.OperatorPassword, c.AdminPassword = HashPassword("abc"), HashPassword("abc")
+	if w := strings.Join(c.Warnings(), "|"); !strings.Contains(w, "are the same") {
 		t.Errorf("%s", w)
 	}
 	if c, err := load(t, ""); err != nil || c.Log.Level != "info" {
@@ -271,8 +271,8 @@ func TestEmptyFileNamesTheMissingPasswords(t *testing.T) {
 func TestChangingPasswordsKeepsCommentsAndOtherSettings(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "config.yaml")
 	orig := `# My theater's server. Do not share this file.
-admin_password: oldadmin   # the boss
-operator_password: oldoperator
+admin_password: sha256:57bcefeb80c1ae777e5c65bf235ec15e85cf14d994d25adadc34aeac09bb4246   # the boss
+operator_password: sha256:b012e8f56abe07837215321647722be2bea6c5a23bb64b1151269a2eef11c56f
 
 # Only the front-of-house laptop may run Setup.
 access:
@@ -281,12 +281,12 @@ http:
     addr: ":9000"
 `
 	os.WriteFile(p, []byte(orig), 0o640)
-	if err := SetPasswords(p, "123456", ""); err != nil {
+	if err := SetValues(p, map[string]any{"admin_password": HashPassword("123456")}); err != nil {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(p)
 	got := string(b)
-	for _, want := range []string{"# My theater's server. Do not share this file.", "# the boss", "# Only the front-of-house laptop may run Setup.", "# box office", "operator_password: oldoperator", "192.168.1.50", `"123456"`} {
+	for _, want := range []string{"# My theater's server. Do not share this file.", "# the boss", "# Only the front-of-house laptop may run Setup.", "# box office", "operator_password: sha256:b012e8f56abe07837215321647722be2bea6c5a23bb64b1151269a2eef11c56f", "192.168.1.50", "admin_password: " + HashPassword("123456")} {
 		if !strings.Contains(got, want) {
 			t.Errorf("lost %q:\n%s", want, got)
 		}
@@ -295,7 +295,7 @@ http:
 		t.Errorf("defaults must not be written into a file that did not have them:\n%s", got)
 	}
 	c, err := Load(p)
-	if err != nil || c.AdminPassword != "123456" || c.OperatorPassword != "oldoperator" || c.HTTP.Addr != ":9000" {
+	if err != nil || c.AdminPassword != HashPassword("123456") || c.OperatorPassword != HashPassword("oldoperator") || c.HTTP.Addr != ":9000" {
 		t.Fatalf("%v %+v", err, c)
 	}
 	if runtime.GOOS != "windows" {
@@ -307,7 +307,7 @@ http:
 
 func TestSetValuesAddsMissingKeysAndRefusesToBreakTheFile(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "config.yaml")
-	os.WriteFile(p, []byte("admin_password: a\noperator_password: b\nlog:\n"), 0o600)
+	os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\nlog:\n"), 0o600)
 	if err := SetValues(p, map[string]any{"log.level": "debug", "audience.note": ""}); err == nil {
 		t.Error("an unknown key must be refused (the file would not start)")
 	}
@@ -327,7 +327,7 @@ func TestSetValuesAddsMissingKeysAndRefusesToBreakTheFile(t *testing.T) {
 		t.Error("the file must keep its last good value")
 	}
 	// A file that has none of the keys (and one that is empty of settings) gets them added.
-	os.WriteFile(p, []byte("admin_password: a\noperator_password: b\n"), 0o600)
+	os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\n"), 0o600)
 	if err := SetValues(p, map[string]any{"log.level": "warn"}); err != nil {
 		t.Fatal(err)
 	}
@@ -389,7 +389,7 @@ func TestLocalNetworkNameSetting(t *testing.T) {
 
 func TestSetValuesWritesBooleansAsBooleans(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "c.yaml")
-	os.WriteFile(p, []byte("admin_password: a\noperator_password: b\nmdns:\n  enabled: true # keep\n"), 0o600)
+	os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\nmdns:\n  enabled: true # keep\n"), 0o600)
 	if err := SetValues(p, map[string]any{"mdns.enabled": false, "mdns.name": "foyer"}); err != nil {
 		t.Fatal(err)
 	}
@@ -418,7 +418,7 @@ func TestStandbyMessage(t *testing.T) {
 	}
 }
 
-const acmeBase = "admin_password: a\noperator_password: b\nhttps:\n  enabled: true\n  acme:\n    enabled: true\n"
+const acmeBase = "admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\nhttps:\n  enabled: true\n  acme:\n    enabled: true\n"
 
 func loadACME(t *testing.T, acme string) (Config, error) {
 	t.Helper()
@@ -453,13 +453,13 @@ func TestACMESettingProblemsAreAllReportedWithTheirKeys(t *testing.T) {
 func TestACMENeedsHTTPSAndExcludesCertFile(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "c.yaml")
 	good := "    domain: captions.example.org\n    email: me@example.org\n    agree_to_terms: true\n    dns:\n      provider: easydns\n"
-	os.WriteFile(p, []byte("admin_password: a\noperator_password: b\nhttps:\n  acme:\n    enabled: true\n"+good), 0o600)
+	os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\nhttps:\n  acme:\n    enabled: true\n"+good), 0o600)
 	if _, err := Load(p); err == nil || !strings.Contains(err.Error(), "needs https.enabled") {
 		t.Errorf("https must be enabled: %v", err)
 	}
 	cert := filepath.Join(t.TempDir(), "c.pem")
 	os.WriteFile(cert, []byte("x"), 0o600)
-	os.WriteFile(p, []byte("admin_password: a\noperator_password: b\nhttps:\n  enabled: true\n  cert_file: "+cert+"\n  key_file: "+cert+"\n  acme:\n    enabled: true\n"+good), 0o600)
+	os.WriteFile(p, []byte("admin_password: sha256:ca978112ca1bbdcafac231b39a23dc4da786eff8147c4e72b9807785afee48bb\noperator_password: sha256:3e23e8160039594a33894f6564e1b1348bbd7a0088d42c4acb73eeaed59c009d\nhttps:\n  enabled: true\n  cert_file: "+cert+"\n  key_file: "+cert+"\n  acme:\n    enabled: true\n"+good), 0o600)
 	if _, err := Load(p); err == nil || !strings.Contains(err.Error(), "cannot be used together") {
 		t.Errorf("cert_file and acme must be exclusive: %v", err)
 	}
@@ -495,7 +495,7 @@ func TestRedactedHidesPasswordsAndDNSCredentialsWithoutChangingTheOriginal(t *te
 
 func TestNetworkInterfacesAreCheckedAndSaved(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.yaml")
-	os.WriteFile(path, []byte("# kept\nadmin_password: adminpw\noperator_password: operatorpw\nhttp:\n  addr: \":80\"\n"), 0o600)
+	os.WriteFile(path, []byte("# kept\nadmin_password: sha256:5fcf82bc15aef42cd3ec93e6d4b51c04df110cf77ee715f62f3f172ff8ed9de9\noperator_password: sha256:b6a883e422525afb6f7ff7bbc458b61ebe7c72ca6c00535026dfd3db771ce3a3\nhttp:\n  addr: \":80\"\n"), 0o600)
 	if err := SetValues(path, map[string]any{"network.interfaces": []string{"Ethernet", " en0 "}, "network.restrict_listening": true}); err != nil {
 		t.Fatal(err)
 	}
@@ -506,7 +506,7 @@ func TestNetworkInterfacesAreCheckedAndSaved(t *testing.T) {
 	if b, _ := os.ReadFile(path); !strings.Contains(string(b), "# kept") {
 		t.Errorf("the rest of the file is kept:\n%s", b)
 	}
-	os.WriteFile(path, []byte("admin_password: adminpw\noperator_password: operatorpw\nnetwork:\n  interfaces: [\"\"]\n"), 0o600)
+	os.WriteFile(path, []byte("admin_password: sha256:5fcf82bc15aef42cd3ec93e6d4b51c04df110cf77ee715f62f3f172ff8ed9de9\noperator_password: sha256:b6a883e422525afb6f7ff7bbc458b61ebe7c72ca6c00535026dfd3db771ce3a3\nnetwork:\n  interfaces: [\"\"]\n"), 0o600)
 	if _, err := Load(path); err == nil || !strings.Contains(err.Error(), "network.interfaces") {
 		t.Errorf("an empty name is reported: %v", err)
 	}

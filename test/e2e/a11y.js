@@ -8,6 +8,7 @@ const puppeteer = require('puppeteer-core');
 const axeSource = require('fs').readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const { spawn } = require('child_process');
 const fs = require('fs'), os = require('os'), path = require('path'), net = require('net');
+const sha = (pw) => 'sha256:' + require('crypto').createHash('sha256').update(pw).digest('hex'); // config.yaml keeps passwords as digests only
 const CHROME = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const BIN = process.env.OC_BIN || path.join(__dirname, '..', '..', 'bin', 'open-caption' + (process.platform === 'win32' ? '.exe' : ''));
 const PW = 'a11y-test-pw';
@@ -26,7 +27,7 @@ async function audit(page, label) {
 }
 (async () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oc-a11y-'));
-  fs.writeFileSync(path.join(dir, 'config.yaml'), `admin_password: ${PW}\noperator_password: ${PW}2\nsetup:\n  tour_done: yes\nmdns:\n  enabled: false\naccess:\n  local_auto_login: false\n`);
+  fs.writeFileSync(path.join(dir, 'config.yaml'), `admin_password: ${sha(PW)}\noperator_password: ${sha(PW + '2')}\nsetup:\n  tour_done: yes\nmdns:\n  enabled: false\naccess:\n  local_auto_login: false\n`);
   // a finished audience report, so the report page can be audited with its numbers and tables
   fs.mkdirSync(path.join(dir, 'reports'));
   const t0 = new Date(Date.now() - 3600e3).toISOString(), t1 = new Date().toISOString();

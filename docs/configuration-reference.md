@@ -36,13 +36,12 @@ A flag, or its environment variable, overrides the file for that run. (The file 
 
 ## Passwords
 
-`admin_password`, `operator_password` and `viewer_password` are kept as a **digest** (a one-way hash, so a copy of `config.yaml` does not give the password away): the first run writes digests, and so does Setup whenever a password is set there. Plain text is still read (a file you wrote by hand keeps working), and you can write a digest yourself in its place:
+`admin_password`, `operator_password` and `viewer_password` are kept as a **digest** (a one-way hash, so a copy of `config.yaml` does not give the password away): the first run writes digests, and so does Setup whenever a password is set there. If you write one yourself, write a digest:
 
 | Written as | Means |
 |---|---|
-| `hunter22` | the password itself (no prefix) |
-| `plain:hunter22` | the password itself, written with a prefix; use it for a password that begins with `sha256:`, `sha512:`, `sha1:` or `plain:` |
-| `sha256:5b11…77d6` | the SHA-256 digest of the password, 64 hex digits (`sha512:` and `sha1:` work too, but `sha1:` is weak and makes the program warn) |
+| `sha256:5b11…77d6` | the SHA-256 digest of the password, 64 hex digits |
+| `sha512:…` | the SHA-512 digest of the password, 128 hex digits |
 
 Make the digest with the program, reading the password from standard input so it stays out of your shell's history:
 
@@ -51,7 +50,7 @@ $ printf '%s' 'the password' | open-caption --hash-password
 sha256:5b11618c2e44027877d0cd0921ed166b9f176f50587fc91e7534dd2946db77d6
 ```
 
-(`printf '%s' 'the password' | shasum -a 256` gives the same digits on macOS and Linux; add `sha256:` in front.) People still type the password itself to sign in. A digest cannot be turned back into the password, so **Settings → Passwords** in Setup cannot show a password, only replace it, and the program cannot print it again: keep the password somewhere safe. A password changed in Setup is stored as a `sha256:` digest (only a value you wrote with the `plain:` prefix stays plain text); the program never converts a password you did not change. A value that begins `sha256:`, `sha512:` or `sha1:` but is not a digest of the right length stops the program at start-up, naming the setting.
+(`printf '%s' 'the password' | shasum -a 256` gives the same digits on macOS and Linux; add `sha256:` in front.) People still type the password itself to sign in. A digest cannot be turned back into the password, so **Settings → Passwords** in Setup cannot show a password, only replace it, and the program cannot print it again: keep the password somewhere safe. A password changed in Setup is stored as a `sha256:` digest; the program never converts a password you did not change. **A password written as plain text, with the `plain:` prefix or as a `sha1:` digest (versions up to 0.8 read them) is no longer accepted:** the program stops at start-up and names the setting; replace it with a digest made as above. So does a value that begins `sha256:` or `sha512:` but is not a digest of the right length.
 
 ## Checking a show file
 
@@ -86,9 +85,9 @@ Defaults are what you get without the key. "Setup" says where Setup can change i
 | Key | Default | Meaning |
 |---|---|---|
 | `config_version` | `1` | Written by the program. A newer number than the program knows means the file came from a newer version |
-| `admin_password` | generated | The password for Setup (`/admin`). A digest such as `sha256:…` (see "Passwords" below; plain text is still read). Must not be empty (6 or more characters when changed in Setup). *Setup: Settings → Passwords* |
+| `admin_password` | generated | The password for Setup (`/admin`). A digest such as `sha256:…` (see "Passwords" below). Must not be empty (6 or more characters when changed in Setup). *Setup: Settings → Passwords* |
 | `operator_password` | generated | The password for the operator page (`/operator`); the admin password works there too. A digest, like `admin_password`; Setup cannot show it. Must not be empty. *Setup: Settings → Passwords* |
-| `viewer_password` | *(none)* | An optional third password that lets a second device (a stage manager's tablet) **watch** the show: it opens `/follow` and signs in with this password, and sees the lines, notes and position, but can send nothing and take no control. The operator and admin passwords open `/follow` too. Empty = no viewer-only sign-in. Plain text or a digest, different from the other two. *Setup: Settings → Passwords* |
+| `viewer_password` | *(none)* | An optional third password that lets a second device (a stage manager's tablet) **watch** the show: it opens `/follow` and signs in with this password, and sees the lines, notes and position, but can send nothing and take no control. The operator and admin passwords open `/follow` too. Empty = no viewer-only sign-in. A digest, different from the other two. *Setup: Settings → Passwords* |
 | `data_dir` | empty | The data folder. Empty means the default folder above. Must not be a file |
 
 ### `http`
@@ -190,8 +189,8 @@ From weakest to strongest: the program's built-in value → `config.yaml` (`defa
 
 ```yaml
 config_version: 1
-admin_password: "set-a-long-one"
-operator_password: "another-one"
+admin_password: sha256:e87425b5d965eaee7f6b4d5a3ce3bab439c115a864a6660ce6c12c7cdb8e603c
+operator_password: sha256:b20ec6b0ae704514832391112e5946b0723a485be5c68ed8416dac8120337979
 http:
   addr: ":80"
   fallback_addr: ":8080"
