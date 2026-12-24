@@ -6,3 +6,4 @@ go.acme.sum
 internal/acme/zz_providers_gen.go
 .tools/
 coverage/
+.DS_Store
