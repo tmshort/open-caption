@@ -10,7 +10,7 @@ ACME_PROVIDERS ?= cloudflare godaddy easydns
 # Tools used only for testing are pinned to a version, so a run today and a run next year use the same one.
 # (govulncheck is deliberately not pinned: it checks against today's advisories, and an old copy would miss new ones.)
 # Pebble is Let's Encrypt's test CA, used by `make pebble-test`; change the version here, run `make vulncheck`, then `make pebble-test`.
-PEBBLE_VERSION ?= v2.10.1
+PEBBLE_VERSION ?= v2.10.3
 PEBBLE_PKG := github.com/letsencrypt/pebble/v2
 # GoReleaser builds and packages a release (docs/releasing.md); the version is pinned here, for `make release` locally and in the workflow.
 GORELEASER_VERSION ?= v2.18.3
