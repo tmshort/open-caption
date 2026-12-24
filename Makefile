@@ -13,7 +13,7 @@ ACME_PROVIDERS ?= cloudflare godaddy easydns
 PEBBLE_VERSION ?= v2.10.3
 PEBBLE_PKG := github.com/letsencrypt/pebble/v2
 # GoReleaser builds and packages a release (docs/releasing.md); the version is pinned here, for `make release` locally and in the workflow.
-GORELEASER_VERSION ?= v2.18.3
+GORELEASER_VERSION ?= v2.20.7
 # staticcheck is the linter behind `make lint` (run through `go run`, so nothing is installed); change the version here and fix what it newly finds.
 STATICCHECK_VERSION ?= v0.8.2
 TOOLS := $(CURDIR)/.tools
